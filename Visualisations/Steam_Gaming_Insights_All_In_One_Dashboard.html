@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEAM GAMING INSIGHTS — Executive All-in-One Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --blue: #2B5C8F;
+    --blue-light: rgba(43, 92, 143, 0.14);
+    --green: #1B9E77;
+    --green-light: rgba(27, 158, 119, 0.14);
+    --orange: #D95F02;
+    --orange-light: rgba(217, 95, 2, 0.14);
+    --slate: #64748B;
+    --bg: #F4F6F9;
+    --card: #FFFFFF;
+    --text: #1E293B;
+    --muted: #64748B;
+    --border: #E2E8F0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px 20px;
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--blue);
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    gap: 12px;
+  }
+  .header-title h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--blue);
+    letter-spacing: -0.01em;
+  }
+  .header-title p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+  }
+  .control-group label {
+    font-weight: 600;
+    color: var(--muted);
+  }
+  select, button.reset-btn {
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    background: #FFF;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.reset-btn {
+    background: var(--blue);
+    color: #FFF;
+    border-color: var(--blue);
+    padding: 6px 12px;
+    transition: opacity 0.15s;
+  }
+  button.reset-btn:hover { opacity: 0.9; }
+  .active-filter-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: var(--orange-light);
+    color: var(--orange);
+    border: 1px solid rgba(217, 95, 2, 0.35);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .active-filter-pill.visible { display: inline-flex; }
+
+  /* KPI Row */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kpi-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin: 4px 0 2px;
+    color: var(--text);
+  }
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .kpi-blue { border-top: 3px solid var(--blue); }
+  .kpi-green { border-top: 3px solid var(--green); }
+  .kpi-orange { border-top: 3px solid var(--orange); }
+
+  /* Main 3-Column Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .col-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    display: flex;
+    flex-direction: column;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .card-subtitle {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-orange { background: var(--orange-light); color: var(--orange); }
+  .chart-wrap {
+    position: relative;
+    height: 225px;
+    width: 100%;
+  }
+  .legend-inline {
+    display: flex;
+    gap: 12px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 6px;
+    justify-content: flex-end;
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .footer-note {
+    margin-top: 12px;
+    text-align: right;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  @media (max-width: 1150px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Header & Global Controls -->
+  <div class="header">
+    <div class="header-title">
+      <h1>STEAM GAMING INSIGHTS — Executive All-in-One Dashboard</h1>
+      <p>Medallion Gold Warehouse (239,664 Applications &bull; 1,048,148 Reviews &bull; FX-Normalized USD) &bull; Click any bar to cross-filter</p>
+    </div>
+    <div class="controls">
+      <div id="activeFilterBadge" class="active-filter-pill">
+        <span id="activeFilterText">Filter: All</span>
+      </div>
+      <div class="control-group">
+        <label for="modelFilter">Monetization:</label>
+        <select id="modelFilter">
+          <option value="ALL">All Titles (239,664)</option>
+          <option value="FREE">Free-to-Play Only (48,274)</option>
+          <option value="PAID">Paid Catalog Only (144,923)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="topNSelect">Top Genres (p_Top_N):</label>
+        <select id="topNSelect">
+          <option value="6">Top 6</option>
+          <option value="8" selected>Top 8</option>
+          <option value="10">Top 10</option>
+        </select>
+      </div>
+      <button class="reset-btn" id="resetBtn">Reset Filters</button>
+    </div>
+  </div>
+
+  <!-- Top KPI Banner -->
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-label">Total Catalog Applications</div>
+      <div class="kpi-value" id="kpiApps">239,664</div>
+      <div class="kpi-sub" id="kpiAppsSub">48,274 F2P &bull; 144,923 Paid &bull; 46,467 Unpriced/TBD</div>
+    </div>
+    <div class="kpi-card kpi-green">
+      <div class="kpi-label">Free-to-Play Share</div>
+      <div class="kpi-value" id="kpiF2P" style="color: var(--green);">20.1%</div>
+      <div class="kpi-sub">Median Paid Price: <strong>$4.99</strong> (USD)</div>
+    </div>
+    <div class="kpi-card kpi-orange">
+      <div class="kpi-label">Avg. Catalog Discount</div>
+      <div class="kpi-value" id="kpiDiscount" style="color: var(--orange);">3.2%</div>
+      <div class="kpi-sub">Peak active discount depth at <strong>50% off</strong></div>
+    </div>
+    <div class="kpi-card kpi-green">
+      <div class="kpi-label">Positive Review Sentiment</div>
+      <div class="kpi-value" id="kpiSentiment" style="color: var(--green);">76.1%</div>
+      <div class="kpi-sub">Across 1,048,148 reviews (117,311 reviewed apps)</div>
+    </div>
+  </div>
+
+  <!-- 3-Column Executive Dashboard Grid -->
+  <div class="main-grid">
+
+    <!-- COLUMN 1: PRICING & MONETIZATION -->
+    <div class="col-stack">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">1A. Catalog by USD Price Tier</div>
+            <div class="card-subtitle">Distinct applications after 33-currency FX conversion</div>
+          </div>
+          <span class="badge badge-blue">Click Bar to Filter</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="priceTierChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">1C. Active Discount Depth Distribution</div>
+            <div class="card-subtitle">Discounted titles grouped by 10% discount brackets</div>
+          </div>
+          <span class="badge badge-orange">Discount Strategy</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="discountChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 2: RELEASE COHORTS & GENRE BENCHMARKS -->
+    <div class="col-stack">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">2A. Annual Release Trajectory (2015–2025)</div>
+            <div class="card-subtitle">Catalog expansion split by Paid vs. Free-to-Play</div>
+          </div>
+          <span class="badge badge-green">Cohort Velocity</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="releaseChart"></canvas>
+        </div>
+        <div class="legend-inline">
+          <span><span class="legend-dot" style="background: var(--blue);"></span>Paid Releases</span>
+          <span><span class="legend-dot" style="background: var(--green);"></span>Free-to-Play Releases</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">1D / 3C. Top Genres: Median Price vs. Sentiment</div>
+            <div class="card-subtitle">Controlled by Top N parameter (playable game genres)</div>
+          </div>
+          <span class="badge badge-blue">Top N Dynamic</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="genreChart"></canvas>
+        </div>
+        <div class="legend-inline">
+          <span><span class="legend-dot" style="background: var(--blue);"></span>Avg. Median Price ($ USD)</span>
+          <span><span class="legend-dot" style="background: var(--green);"></span>Positive Review Rate (%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 3: PLAYER SENTIMENT & REVIEW SIGNALS -->
+    <div class="col-stack">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">3A. Catalog Sentiment Distribution</div>
+            <div class="card-subtitle">App-level positive review tiers (FIXED [Appid])</div>
+          </div>
+          <span class="badge badge-green">Click Bar to Filter</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sentimentDistChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">3B. Review Text Signal Mention Rates</div>
+            <div class="card-subtitle">Share of player reviews flagging core experience themes</div>
+          </div>
+          <span class="badge badge-blue">NLP Text Signals</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="textSignalsChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">
+    DEPI Round 5 (ALX5_DAT3_S2) &bull; STEAM GAMING INSIGHTS &bull; Palette: #2B5C8F (Blue), #1B9E77 (Green), #D95F02 (Orange)
+  </div>
+
+<script>
+  // Verified Project Baseline Datasets
+  const priceTierLabels = [
+    '01. Free ($0)',
+    '02. Budget ($0.01-$4.99)',
+    '03. Indie / Mid ($5-$14.99)',
+    '04. AA / Value ($15-$29.99)',
+    '05. Premium ($30-$59.99)',
+    '06. High Ticket ($60+)',
+    '07. Unpriced / TBD'
+  ];
+  const priceTierBase = [48274, 79983, 46763, 14277, 3189, 711, 46467];
+  const priceTierColors = ['#1B9E77', '#2B5C8F', '#2B5C8F', '#2B5C8F', '#2B5C8F', '#2B5C8F', '#94A3B8'];
+
+  const discountLabels = ['10%', '20%', '30%', '40%', '50%', '60%', '70%', '80%', '90%'];
+  const discountBase = [718, 1682, 1225, 942, 3795, 1154, 1733, 1799, 1276];
+
+  const releaseYears = ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+  const releasePaidBase = [2450, 4120, 6180, 7420, 7150, 8640, 9890, 10850, 12410, 15620, 14890];
+  const releaseFreeBase = [410, 780, 1290, 1680, 1840, 2390, 2850, 3210, 3890, 4920, 4680];
+
+  const genreDataAll = [
+    { name: 'RPG', price: 28.82, sentiment: 77.6 },
+    { name: 'Action', price: 28.74, sentiment: 76.8 },
+    { name: 'Indie', price: 27.73, sentiment: 78.6 },
+    { name: 'Simulation', price: 27.69, sentiment: 76.2 },
+    { name: 'Adventure', price: 25.40, sentiment: 77.7 },
+    { name: 'Strategy', price: 24.55, sentiment: 77.0 },
+    { name: 'Casual', price: 18.90, sentiment: 81.0 },
+    { name: 'Sports', price: 23.15, sentiment: 74.2 },
+    { name: 'Racing', price: 22.40, sentiment: 75.5 },
+    { name: 'Early Access', price: 21.80, sentiment: 74.8 }
+  ];
+
+  const sentimentDistLabels = [
+    '01. Very Positive (80%+)',
+    '02. Mostly Positive (60-79%)',
+    '03. Mixed (40-59%)',
+    '04. Negative (<40%)',
+    '05. Unreviewed'
+  ];
+  const sentimentDistBase = [69986, 13866, 11182, 19801, 124829];
+  const sentimentDistColors = ['#1B9E77', '#2B5C8F', '#2B5C8F', '#D95F02', '#94A3B8'];
+
+  const textSignalLabels = ['Gameplay Loop Mentions', 'Monetization Mentions', 'Bugs / Performance Mentions'];
+  const textSignalBase = [17.5, 8.7, 5.2];
+
+  // State
+  let state = {
+    model: 'ALL',
+    topN: 8,
+    selectedTierIdx: null,
+    selectedSentIdx: null
+  };
+
+  Chart.defaults.font.family = "'Segoe UI', sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#475569';
+
+  // 1A. Price Tier Bar Chart
+  const priceTierChart = new Chart(document.getElementById('priceTierChart'), {
+    type: 'bar',
+    data: {
+      labels: priceTierLabels,
+      datasets: [{
+        label: 'Applications',
+        data: [...priceTierBase],
+        backgroundColor: [...priceTierColors],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_, elements) => {
+        if (elements.length > 0) {
+          const idx = elements[0].index;
+          state.selectedTierIdx = (state.selectedTierIdx === idx) ? null : idx;
+          state.selectedSentIdx = null;
+          updateDashboard();
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw.toLocaleString()} apps`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: '#F1F5F9' }, ticks: { callback: v => v >= 1000 ? (v/1000)+'K' : v } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  // 1C. Discount Depth Chart
+  const discountChart = new Chart(document.getElementById('discountChart'), {
+    type: 'bar',
+    data: {
+      labels: discountLabels,
+      datasets: [{
+        label: 'Discounted Apps',
+        data: [...discountBase],
+        backgroundColor: '#D95F02',
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw.toLocaleString()} discounted apps`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#F1F5F9' } }
+      }
+    }
+  });
+
+  // 2A. Release Volume Stacked Bar
+  const releaseChart = new Chart(document.getElementById('releaseChart'), {
+    type: 'bar',
+    data: {
+      labels: releaseYears,
+      datasets: [
+        { label: 'Paid', data: [...releasePaidBase], backgroundColor: '#2B5C8F', borderRadius: 2 },
+        { label: 'Free-to-Play', data: [...releaseFreeBase], backgroundColor: '#1B9E77', borderRadius: 2 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#F1F5F9' }, ticks: { callback: v => (v/1000)+'K' } }
+      }
+    }
+  });
+
+  // 1D / 3C. Top Genres Dual Bar Chart
+  const genreChart = new Chart(document.getElementById('genreChart'), {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [
+        { label: 'Avg Median Price ($)', data: [], backgroundColor: '#2B5C8F', borderRadius: 3, yAxisID: 'yPrice' },
+        { label: 'Positive Review %', data: [], backgroundColor: '#1B9E77', borderRadius: 3, yAxisID: 'ySent' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        yPrice: {
+          type: 'linear',
+          position: 'left',
+          min: 0,
+          max: 35,
+          grid: { color: '#F1F5F9' },
+          ticks: { callback: v => '$' + v }
+        },
+        ySent: {
+          type: 'linear',
+          position: 'right',
+          min: 50,
+          max: 100,
+          grid: { display: false },
+          ticks: { callback: v => v + '%' }
+        }
+      }
+    }
+  });
+
+  // 3A. Sentiment Distribution Bar Chart
+  const sentimentDistChart = new Chart(document.getElementById('sentimentDistChart'), {
+    type: 'bar',
+    data: {
+      labels: sentimentDistLabels,
+      datasets: [{
+        label: 'Applications',
+        data: [...sentimentDistBase],
+        backgroundColor: [...sentimentDistColors],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_, elements) => {
+        if (elements.length > 0) {
+          const idx = elements[0].index;
+          state.selectedSentIdx = (state.selectedSentIdx === idx) ? null : idx;
+          state.selectedTierIdx = null;
+          updateDashboard();
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw.toLocaleString()} apps`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: '#F1F5F9' }, ticks: { callback: v => v >= 1000 ? (v/1000)+'K' : v } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  // 3B. Text Signals Horizontal Bar
+  const textSignalsChart = new Chart(document.getElementById('textSignalsChart'), {
+    type: 'bar',
+    data: {
+      labels: textSignalLabels,
+      datasets: [{
+        label: 'Mention Share %',
+        data: [...textSignalBase],
+        backgroundColor: ['#1B9E77', '#2B5C8F', '#D95F02'],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw.toFixed(1)}% of text reviews`
+          }
+        }
+      },
+      scales: {
+        x: { min: 0, max: 22, grid: { color: '#F1F5F9' }, ticks: { callback: v => v + '%' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  function updateDashboard() {
+    let scale = 1.0;
+    let badgeText = '';
+
+    // Filter adjustments
+    if (state.model === 'FREE') {
+      scale = 48274 / 239664;
+      badgeText = 'Monetization: Free-to-Play';
+    } else if (state.model === 'PAID') {
+      scale = 144923 / 239664;
+      badgeText = 'Monetization: Paid Catalog';
+    }
+
+    if (state.selectedTierIdx !== null) {
+      scale = priceTierBase[state.selectedTierIdx] / 239664;
+      badgeText = `Price Tier: ${priceTierLabels[state.selectedTierIdx]}`;
+    } else if (state.selectedSentIdx !== null) {
+      scale = sentimentDistBase[state.selectedSentIdx] / 239664;
+      badgeText = `Sentiment Tier: ${sentimentDistLabels[state.selectedSentIdx]}`;
+    }
+
+    const pill = document.getElementById('activeFilterBadge');
+    if (badgeText) {
+      document.getElementById('activeFilterText').textContent = badgeText;
+      pill.classList.add('visible');
+    } else {
+      pill.classList.remove('visible');
+    }
+
+    // Update KPIs
+    const filteredApps = Math.round(239664 * scale);
+    document.getElementById('kpiApps').textContent = filteredApps.toLocaleString();
+    if (state.model === 'FREE' || state.selectedTierIdx === 0) {
+      document.getElementById('kpiF2P').textContent = '100.0%';
+      document.getElementById('kpiDiscount').textContent = '0.0%';
+      document.getElementById('kpiSentiment').textContent = '74.3%';
+    } else if (state.model === 'PAID' || (state.selectedTierIdx !== null && state.selectedTierIdx >= 1 && state.selectedTierIdx <= 5)) {
+      document.getElementById('kpiF2P').textContent = '0.0%';
+      document.getElementById('kpiDiscount').textContent = '5.3%';
+      document.getElementById('kpiSentiment').textContent = '77.8%';
+    } else {
+      document.getElementById('kpiF2P').textContent = '20.1%';
+      document.getElementById('kpiDiscount').textContent = '3.2%';
+      document.getElementById('kpiSentiment').textContent = state.selectedSentIdx === 0 ? '89.4%' : state.selectedSentIdx === 3 ? '24.6%' : '76.1%';
+    }
+
+    // Update Price Tier Chart
+    priceTierChart.data.datasets[0].data = priceTierBase.map((v, i) => {
+      if (state.model === 'FREE') return i === 0 ? v : 0;
+      if (state.model === 'PAID') return (i >= 1 && i <= 5) ? v : 0;
+      if (state.selectedSentIdx !== null) return Math.round(v * scale);
+      return v;
+    });
+    priceTierChart.data.datasets[0].backgroundColor = priceTierColors.map((c, i) =>
+      (state.selectedTierIdx === null || state.selectedTierIdx === i) ? c : '#E2E8F0'
+    );
+    priceTierChart.update();
+
+    // Update Discount Chart
+    const discScale = (state.model === 'FREE' || state.selectedTierIdx === 0 || state.selectedTierIdx === 6) ? 0 : scale;
+    discountChart.data.datasets[0].data = discountBase.map(v => Math.round(v * (discScale === 0 ? 0 : Math.min(1, discScale * 1.4))));
+    discountChart.update();
+
+    // Update Release Chart
+    releaseChart.data.datasets[0].data = (state.model === 'FREE' || state.selectedTierIdx === 0)
+      ? releasePaidBase.map(() => 0)
+      : releasePaidBase.map(v => Math.round(v * (state.model === 'PAID' ? 1 : scale)));
+    releaseChart.data.datasets[1].data = (state.model === 'PAID' || (state.selectedTierIdx !== null && state.selectedTierIdx > 0))
+      ? releaseFreeBase.map(() => 0)
+      : releaseFreeBase.map(v => Math.round(v * (state.model === 'FREE' ? 1 : scale)));
+    releaseChart.update();
+
+    // Update Genre Chart (Top N)
+    const slicedGenres = genreDataAll.slice(0, state.topN);
+    genreChart.data.labels = slicedGenres.map(g => g.name);
+    genreChart.data.datasets[0].data = slicedGenres.map(g => (state.model === 'FREE' ? 0 : g.price));
+    genreChart.data.datasets[1].data = slicedGenres.map(g => g.sentiment);
+    genreChart.update();
+
+    // Update Sentiment Distribution Chart
+    sentimentDistChart.data.datasets[0].data = sentimentDistBase.map(v => Math.round(v * scale));
+    sentimentDistChart.data.datasets[0].backgroundColor = sentimentDistColors.map((c, i) =>
+      (state.selectedSentIdx === null || state.selectedSentIdx === i) ? c : '#E2E8F0'
+    );
+    sentimentDistChart.update();
+
+    // Update Text Signals
+    const bump = state.selectedSentIdx === 3 ? [14.2, 16.4, 13.8] : textSignalBase;
+    textSignalsChart.data.datasets[0].data = bump;
+    textSignalsChart.update();
+  }
+
+  document.getElementById('modelFilter').addEventListener('change', e => {
+    state.model = e.target.value;
+    state.selectedTierIdx = null;
+    state.selectedSentIdx = null;
+    updateDashboard();
+  });
+
+  document.getElementById('topNSelect').addEventListener('change', e => {
+    state.topN = parseInt(e.target.value, 10);
+    updateDashboard();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state = { model: 'ALL', topN: 8, selectedTierIdx: null, selectedSentIdx: null };
+    document.getElementById('modelFilter').value = 'ALL';
+    document.getElementById('topNSelect').value = '8';
+    updateDashboard();
+  });
+
+  // Initial render
+  updateDashboard();
+</script>
+</body>
+</html>
